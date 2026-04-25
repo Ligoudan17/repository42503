@@ -131,7 +131,7 @@ public class AnalysisServiceTest {
         
         double stdDev = analysisService.calculateStandardDeviation(scores);
         
-        assertEquals(Math.sqrt(200.0 / 3), stdDev, 0.01);
+        assertEquals(Math.sqrt(100.0), stdDev, 0.01);
     }
 
     @Test
@@ -155,7 +155,21 @@ public class AnalysisServiceTest {
         
         double variance = analysisService.calculateVariance(scores);
         
-        assertEquals(200.0 / 3, variance, 0.01);
+        assertEquals(100.0, variance, 0.01);
+    }
+    
+    @Test
+    void testCalculateVariance_InsufficientData() {
+        List<Score> scores = new ArrayList<>();
+        
+        scores.add(Score.builder()
+                .studentId("s1")
+                .percentage(90.0)
+                .build());
+        
+        double variance = analysisService.calculateVariance(scores);
+        
+        assertEquals(0.0, variance, 0.01);
     }
 
     @Test
@@ -311,5 +325,115 @@ public class AnalysisServiceTest {
         assertEquals(2, classStats.size());
         assertEquals(85.0, classStats.get("class-1"), 0.01);
         assertEquals(65.0, classStats.get("class-2"), 0.01);
+    }
+    
+    @Test
+    void testCalculateAverage_WithNullElements() {
+        List<Score> scores = new ArrayList<>();
+        
+        scores.add(Score.builder().studentId("s1").percentage(90.0).build());
+        scores.add(null);
+        scores.add(Score.builder().studentId("s2").percentage(80.0).build());
+        scores.add(null);
+        scores.add(Score.builder().studentId("s3").percentage(70.0).build());
+        
+        double average = analysisService.calculateAverage(scores);
+        
+        assertEquals(80.0, average, 0.01);
+    }
+    
+    @Test
+    void testCalculateMedian_WithNullElements() {
+        List<Score> scores = new ArrayList<>();
+        
+        scores.add(Score.builder().studentId("s1").percentage(90.0).build());
+        scores.add(null);
+        scores.add(Score.builder().studentId("s2").percentage(80.0).build());
+        scores.add(null);
+        scores.add(Score.builder().studentId("s3").percentage(70.0).build());
+        
+        double median = analysisService.calculateMedian(scores);
+        
+        assertEquals(80.0, median, 0.01);
+    }
+    
+    @Test
+    void testCalculateVariance_WithNullElements() {
+        List<Score> scores = new ArrayList<>();
+        
+        scores.add(Score.builder().studentId("s1").percentage(90.0).build());
+        scores.add(null);
+        scores.add(Score.builder().studentId("s2").percentage(80.0).build());
+        scores.add(null);
+        scores.add(Score.builder().studentId("s3").percentage(70.0).build());
+        
+        double variance = analysisService.calculateVariance(scores);
+        
+        assertEquals(100.0, variance, 0.01);
+    }
+    
+    @Test
+    void testCalculateScoreDistribution_WithNullElements() {
+        List<Score> scores = new ArrayList<>();
+        
+        scores.add(Score.builder().studentId("s1").percentage(95.0).build());
+        scores.add(null);
+        scores.add(Score.builder().studentId("s2").percentage(85.0).build());
+        scores.add(null);
+        scores.add(Score.builder().studentId("s3").percentage(55.0).build());
+        
+        Map<String, Integer> distribution = analysisService.calculateScoreDistribution(scores);
+        
+        assertNotNull(distribution);
+        assertEquals(1, distribution.get("90-100"));
+        assertEquals(1, distribution.get("80-89"));
+        assertEquals(0, distribution.get("70-79"));
+        assertEquals(0, distribution.get("60-69"));
+        assertEquals(1, distribution.get("0-59"));
+    }
+    
+    @Test
+    void testCalculateScoreDistribution_AllNullElements() {
+        List<Score> scores = new ArrayList<>();
+        
+        scores.add(null);
+        scores.add(null);
+        scores.add(null);
+        
+        Map<String, Integer> distribution = analysisService.calculateScoreDistribution(scores);
+        
+        assertNotNull(distribution);
+        assertEquals(0, distribution.get("90-100"));
+        assertEquals(0, distribution.get("80-89"));
+        assertEquals(0, distribution.get("70-79"));
+        assertEquals(0, distribution.get("60-69"));
+        assertEquals(0, distribution.get("0-59"));
+    }
+    
+    @Test
+    void testCustomScoreRanges() {
+        AnalysisServiceImpl serviceImpl = (AnalysisServiceImpl) analysisService;
+        
+        List<AnalysisServiceImpl.ScoreRange> customRanges = Arrays.asList(
+                new AnalysisServiceImpl.ScoreRange(85, 100, "优秀"),
+                new AnalysisServiceImpl.ScoreRange(70, 84, "良好"),
+                new AnalysisServiceImpl.ScoreRange(60, 69, "及格"),
+                new AnalysisServiceImpl.ScoreRange(0, 59, "不及格")
+        );
+        
+        List<Score> scores = new ArrayList<>();
+        scores.add(Score.builder().studentId("s1").percentage(95.0).build());
+        scores.add(Score.builder().studentId("s2").percentage(85.0).build());
+        scores.add(Score.builder().studentId("s3").percentage(75.0).build());
+        scores.add(Score.builder().studentId("s4").percentage(65.0).build());
+        scores.add(Score.builder().studentId("s5").percentage(55.0).build());
+        
+        Map<String, Integer> distribution = serviceImpl.calculateScoreDistribution(scores, customRanges);
+        
+        assertNotNull(distribution);
+        assertEquals(2, distribution.get("优秀"));
+        assertEquals(1, distribution.get("良好"));
+        assertEquals(1, distribution.get("及格"));
+        assertEquals(1, distribution.get("不及格"));
     }
 }
